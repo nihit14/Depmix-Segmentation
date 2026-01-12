@@ -1,0 +1,72 @@
+Bootstrap: library
+From: ubuntu:20.04
+Stage: build
+
+# Copying the yml files from local to container
+%files
+./methylseekR.yml /usr/local/methylseekR.yml
+./WGBS_Seg_pipeline.r /usr/local/src/WGBS_Seg_pipeline.r
+./WGBS_seg_pipeline.sh /usr/local/src/WGBS_seg_pipeline.sh
+./run_wgbs_pipeline.sh /usr/local/src/run_wgbs_pipeline.sh
+./run_bigwig.sh /usr/local/src/run_bigwig.sh
+#./CpGislands.gr.rds /usr/local/src/CpGislands.gr.rds
+#./human_hg38_gaps_sorted.bed /usr/local/src/human_hg38_gaps_sorted.bed
+#./mouse_mm10_gaps_sorted.bed /usr/local/src/mouse_mm10_gaps_sorted.bed
+./gaps/ /usr/local/src/gaps/
+./coordinates/ usr/local/src/coordinates/
+
+%post
+apt-get update && apt-get -y upgrade
+apt-get -y install \
+build-essential \
+wget \
+bzip2 \
+ca-certificates \
+libglib2.0-0 \
+libxext6 \
+libsm6 \
+libxrender1 \
+git
+rm -rf /var/lib/apt/lists/*
+apt-get clean
+
+#Installing miniconda3 
+wget -c https://repo.continuum.io/miniconda/Miniconda3-latest-Linux-x86_64.sh 
+mkdir /usr/local/miniconda
+/bin/bash Miniconda3-latest-Linux-x86_64.sh -bfp /usr/local/miniconda
+#wget -c https://repo.anaconda.com/archive/Anaconda3-2020.02-Linux-x86_64.sh
+#bin/bash Anaconda3-2020.02-Linux-x86_64.sh -bfp /usr/local/
+export PATH="/usr/local/miniconda/bin:$PATH"
+#Conda configuration of channels from .condarc file
+conda config --file /.condarc --add channels defaults
+conda config --file /.condarc --add channels conda-forge
+conda update conda
+
+#conda env create -p /usr/local/miniconda/envs/epicseg --file=/usr/local/miniconda_recepies/epicseg.yml 
+conda env create -p /usr/local/miniconda/envs/methylseekR --file=/usr/local/methylseekR.yml 
+#conda env create -p /usr/local/miniconda/envs/Bssmooth --file=/usr/local/miniconda_recepies/Bssmooth.yml
+conda config --add channels defaults
+conda config --add channels bioconda
+conda config --add channels conda-forge
+#conda env create -p /usr/local/miniconda/envs/mixtureModel --file=/usr/local/miniconda_recepies/mixtureModel.yml
+#List installed environments
+conda env list
+#source /usr/local/miniconda/bin/activate
+#conda activate /usr/local/miniconda/envs/mixtureModel
+# Uncomment the next three lines if the container does not work with mixtureModel environment. 
+#conda install -c conda-forge r-base
+#conda install -c conda-forge r-magrittr
+conda install -c conda-forge py-bgzip 
+conda install bedtools
+
+#mkdir /usr/local/src/gaps
+#mkdir /usr/local/src/coordinates/
+#cd /usr/local/src/coordinates/
+#mkdir hg19 hg38 mm10
+#cd ..
+#mv *.bed *.rds ./gaps/
+
+ln -s /usr/local/src/run_wgbs_pipeline.sh /bin/run_wgbs_pipeline
+chmod 777 /bin/run_wgbs_pipeline
+ln -s /usr/local/src/run_bigwig /bin/run_bigwig
+chmod 777 /bin/run_bigwig
